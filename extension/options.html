@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capture Notion - Options</title>
+  <link rel="stylesheet" href="commun.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="bandeau">
+    <img src="icons/icon48.png" alt="" width="32" height="32">
+    <div>
+      <h1>Capture Notion</h1>
+      <p class="aide">Vos réglages restent dans ce navigateur. Les seuls échanges réseau vont vers Notion et, si l'IA est activée, vers l'API Claude d'Anthropic.</p>
+    </div>
+    <span id="etat-sauvegarde" class="aide" role="status"></span>
+  </header>
+
+  <main>
+    <section class="carte">
+      <h2>1. Connexion à Notion</h2>
+      <ol class="etapes">
+        <li>Ouvrez <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> et créez une intégration interne (capacités : lire, insérer et mettre à jour du contenu).</li>
+        <li>Copiez son jeton secret et collez-le ci-dessous.</li>
+        <li>Dans Notion, ouvrez chaque base à alimenter, menu "..." puis "Connexions", et ajoutez l'intégration.</li>
+      </ol>
+      <label class="libelle" for="notion-jeton">Jeton d'intégration Notion</label>
+      <div class="ligne">
+        <input id="notion-jeton" type="password" autocomplete="off" spellcheck="false" placeholder="ntn_...">
+        <button id="tester-notion" class="bouton" type="button">Tester</button>
+      </div>
+      <p id="etat-notion" class="aide" role="status"></p>
+      <label class="case"><input id="envoyer-images" type="checkbox"> Copier les images dans Notion <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Cochée : chaque image (couverture, images d'un post ou d'un article) est téléversée dans votre espace Notion. Elle reste visible pour toujours, même si la source disparaît.
+Décochée : Notion affiche l'image depuis son adresse d'origine. C'est plus rapide, mais les liens d'images LinkedIn expirent au bout de quelques semaines.">?</button></label>
+    </section>
+
+    <section class="carte">
+      <h2>2. Intelligence artificielle</h2>
+      <p class="aide">L'IA résume le contenu, propose les destinations à cocher et remplit les champs (tags, catégorie, angle...). Créez une clé sur <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Sans clé, l'extension fonctionne, sans les automatismes.</p>
+      <label class="libelle" for="cle-api">Clé API Anthropic</label>
+      <div class="ligne">
+        <input id="cle-api" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+        <button id="tester-ia" class="bouton" type="button">Tester</button>
+      </div>
+      <p id="etat-ia" class="aide" role="status"></p>
+      <label class="libelle" for="modele">Modèle <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Le modèle Claude qui lit la page. Opus 5.5 est le plus fin pour classer et résumer. Sonnet 5.5 répond plus vite. Haiku 5.5 est le plus rapide et le moins cher, suffisant pour des posts courts.
+Chaque capture avec IA consomme des crédits de votre compte Anthropic : quelques centimes au plus, davantage pour une longue transcription.">?</button></label>
+      <select id="modele"></select>
+      <label class="libelle" for="contexte-ia">Votre contexte, donné à l'IA à chaque capture <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Quelques lignes sur votre métier et ce que vous cherchez à repérer. L'IA s'en sert pour juger ce qui vous intéresse : choix des cases à cocher, tags, angle du résumé.
+Plus ce texte est précis, plus le classement automatique tombe juste.">?</button></label>
+      <textarea id="contexte-ia" rows="4" placeholder="Exemple : je dirige un organisme de formation à l'IA pour les soignants. Je repère des idées de posts LinkedIn et des sources pour mes formations. Classe en priorité ce qui touche aux cas d'usage concrets."></textarea>
+    </section>
+
+    <section class="carte">
+      <h2>Second Cerveau (facultatif) <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Votre coffre de notes Markdown. L'extension y écrit par son connecteur, avec l'outil cerveau_ecrire : le serveur applique ses règles de rangement et peut refuser une note, son message s'affiche alors tel quel.
+Adresse : celle du connecteur, qui se termine par /mcp. Jeton : le jeton de service (celui utilisé par Claude Code et les scripts), pas le mot de passe de connexion.
+Une fois renseigné, le panneau propose la bascule Notion / Second Cerveau et le bouton 🧠 d'envoi en un clic.">?</button></h2>
+      <label class="libelle" for="cerveau-url">Adresse du connecteur</label>
+      <input id="cerveau-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://.../mcp">
+      <label class="libelle" for="cerveau-jeton">Jeton de service</label>
+      <div class="ligne">
+        <input id="cerveau-jeton" type="password" autocomplete="off" spellcheck="false">
+        <button id="tester-cerveau" class="bouton" type="button">Tester</button>
+      </div>
+      <p id="etat-cerveau" class="aide" role="status"></p>
+      <div class="grille deux">
+        <label><span class="libelle">Univers par défaut <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="L'univers présélectionné quand l'IA n'a pas donné son avis. &quot;À trier&quot; dépose dans 00_Inbox : le rangement se fait plus tard, sans risque de mauvais classement.">?</button></span><select id="cerveau-univers"></select></label>
+        <label><span class="libelle">Type de note par défaut</span><select id="cerveau-genre"></select></label>
+      </div>
+    </section>
+
+    <section class="carte">
+      <h2>3. Destinations Notion <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Une destination relie une case à cocher du panneau à une base Notion.
+Pour chaque champ de la base, vous décidez qui le remplit : un texte avec variables (titre, lien, auteur...), l'IA, une valeur fixe, ou vous à la main.
+La même base peut servir à plusieurs destinations, avec des réglages différents (par exemple une valeur fixe de catégorie différente).">?</button></h2>
+      <p class="aide">Une destination est une base Notion, avec la façon de remplir ses champs. Ce sont les cases à cocher du panneau : "Idée", "Source pour la formation", "Veille"... La description aide l'IA à conseiller la bonne case.</p>
+      <div id="destinations" class="pile"></div>
+      <div class="ajout">
+        <h3>Ajouter une destination</h3>
+        <div class="ligne">
+          <input id="recherche-base" type="search" placeholder="Nom de la base Notion (vide : toutes les bases partagées)">
+          <button id="chercher-bases" class="bouton" type="button">Chercher mes bases</button>
+        </div>
+        <p id="etat-bases" class="aide" role="status"></p>
+        <ul id="bases" class="bases"></ul>
+      </div>
+    </section>
+
+    <section class="carte">
+      <h2>4. Formulaires <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Un formulaire est l'écran proposé pour un type de page. Il existe d'office pour LinkedIn, YouTube et les autres pages web.
+Vous pouvez en créer pour un site précis (par exemple un journal médical) avec ses propres destinations et ses propres cases cochées d'office.
+Quand plusieurs formulaires conviennent, celui du site précis l'emporte.">?</button></h2>
+      <p class="aide">Le formulaire est choisi d'après la page ouverte : LinkedIn, YouTube, un site précis, sinon "Page web". Pour chacun, choisissez les destinations proposées et celles cochées d'office.</p>
+      <div id="formulaires" class="pile"></div>
+      <button id="ajouter-formulaire" class="bouton" type="button">+ Formulaire pour un site précis</button>
+    </section>
+
+    <section class="carte">
+      <h2>5. Sauvegarde et historique</h2>
+      <div class="ligne">
+        <button id="exporter" class="bouton" type="button">Exporter les réglages</button>
+        <button id="importer" class="bouton" type="button">Importer des réglages</button>
+        <input id="fichier-import" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="aide">L'export ne contient ni le jeton Notion, ni la clé API, ni le jeton du Second Cerveau.</p>
+      <div class="ligne">
+        <span id="etat-historique"></span>
+        <button id="vider-historique" class="bouton discret danger" type="button">Vider l'historique</button>
+      </div>
+      <ul id="historique" class="historique"></ul>
+      <p class="aide">Raccourcis : Alt+Maj+N ouvre le panneau, Alt+Maj+S enregistre, Alt+Maj+H surligne la sélection. Modifiables dans chrome://extensions/shortcuts.</p>
+    </section>
+  </main>
+
+  <script src="lib/dom.js"></script>
+  <script src="lib/modele.js"></script>
+  <script src="lib/stockage.js"></script>
+  <script src="lib/notion.js"></script>
+  <script src="lib/ia.js"></script>
+  <script src="lib/cerveau.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

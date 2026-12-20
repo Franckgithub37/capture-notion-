@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Capture Notion",
+  "short_name": "Capture",
+  "version": "1.0.0",
+  "description": "Range une page web, un post LinkedIn ou une vidéo YouTube dans vos bases Notion ou votre Second Cerveau, avec des formulaires par site et un remplissage par IA. Usage personnel.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "scripting", "sidePanel", "contextMenus", "tabs", "activeTab", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panneau.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Capture Notion",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+N" },
+      "description": "Ouvrir le panneau Capture Notion"
+    },
+    "enregistrer": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Enregistrer la page dans Notion avec les destinations cochées"
+    },
+    "surligner": {
+      "suggested_key": { "default": "Alt+Shift+H" },
+      "description": "Ajouter le texte sélectionné aux extraits surlignés"
+    }
+  }
+}

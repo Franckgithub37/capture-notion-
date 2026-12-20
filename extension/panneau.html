@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capture Notion</title>
+  <link rel="stylesheet" href="commun.css">
+  <link rel="stylesheet" href="panneau.css">
+</head>
+<body>
+  <header class="entete">
+    <img src="icons/icon48.png" alt="" width="24" height="24">
+    <select id="formulaire" class="choix-formulaire" aria-label="Formulaire" title="Formulaire : choisi automatiquement d'après le site (LinkedIn, YouTube, site précis, sinon Page web). Il fixe les destinations proposées et les réglages par défaut."></select>
+    <button id="actualiser" class="bouton-icone" type="button" title="Relire la page" aria-label="Relire la page">↻</button>
+    <button id="ouvrir-options" class="bouton-icone" type="button" title="Options" aria-label="Options">⚙</button>
+  </header>
+  <div class="barre-mode">
+    <div id="mode" class="bascule" role="group" aria-label="Où enregistrer">
+      <button type="button" data-mode="notion" aria-pressed="true">Notion</button>
+      <button type="button" data-mode="cerveau" aria-pressed="false">🧠 Second Cerveau</button>
+    </div>
+    <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Choisissez où part la capture.
+Notion : une page est créée dans chaque base cochée, avec ses champs remplis.
+Second Cerveau : une note Markdown est écrite dans votre coffre de notes, dans le dossier de l'univers et du type choisis.
+Le choix est mémorisé d'une page à l'autre.">?</button>
+  </div>
+
+  <main id="contenu">
+    <div id="alerte" class="alerte" role="alert" hidden></div>
+    <div id="deja" class="info" hidden></div>
+
+    <section id="accueil" class="carte" hidden>
+      <h2>Bienvenue</h2>
+      <p id="accueil-texte"></p>
+      <button id="accueil-options" class="bouton principal" type="button">Ouvrir les options</button>
+    </section>
+
+    <section id="source" class="carte source" hidden>
+      <div class="source-haut">
+        <img id="vignette" class="vignette" alt="" hidden>
+        <div class="source-textes">
+          <span id="type-contenu" class="etiquette"></span>
+          <textarea id="titre" class="titre" rows="2" aria-label="Titre"></textarea>
+          <div id="meta" class="meta"></div>
+        </div>
+      </div>
+      <p id="aide-source" class="aide" hidden></p>
+      <details id="apercu">
+        <summary id="apercu-titre">Texte capturé</summary>
+        <div id="apercu-texte" class="apercu-texte"></div>
+      </details>
+      <div id="ligne-transcription" class="ligne" hidden>
+        <span id="etat-transcription"></span>
+        <button id="chercher-transcription" class="bouton discret" type="button">Récupérer la transcription</button>
+      </div>
+    </section>
+
+    <section id="rangement" class="carte" hidden>
+      <div class="titre-section">
+        <h2>Ranger dans <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Chaque case est une de vos bases Notion. Cochez-en une ou plusieurs : une page sera créée dans chacune.
+Une case entourée de pointillés avec ✨ est conseillée par l'IA d'après la description que vous lui avez donnée dans les options.
+Les champs de chaque base cochée apparaissent plus bas et restent modifiables avant l'envoi.">?</button></h2>
+        <span class="ligne"><button id="remplir" class="bouton ia" type="button">✨ Remplir avec l'IA</button></span>
+      </div>
+      <div id="destinations" class="destinations" role="group" aria-label="Destinations"></div>
+      <p id="etat-ia" class="aide" hidden></p>
+    </section>
+
+    <section id="synthese" class="carte" hidden>
+      <label class="libelle" for="resume">Résumé <span class="marque-ia">✨</span> <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Rédigé par l'IA à partir du contenu de la page (et de la transcription pour une vidéo). Vous pouvez le corriger : c'est votre version qui est enregistrée.
+Le résumé et les points clés sont placés en tête de la page Notion ou de la note, et peuvent alimenter des champs grâce aux variables {resume} et {points_cles}.">?</button></label>
+      <textarea id="resume" rows="3" placeholder="Résumé du contenu (rempli par l'IA, modifiable)"></textarea>
+      <label class="libelle" for="points">Points clés, un par ligne</label>
+      <textarea id="points" rows="3" placeholder="Un point par ligne"></textarea>
+    </section>
+
+    <section id="cerveau" class="carte" hidden>
+      <div class="titre-section">
+        <h2>Second Cerveau</h2>
+        <button id="remplir-cerveau" class="bouton ia" type="button">✨ Remplir avec l'IA</button>
+      </div>
+      <span class="libelle">Univers <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="L'univers décide du dossier racine de la note : Elliacare (10_Elliacare), OCD (20_OCD) ou Perso (30_Personnel).
+&quot;À trier&quot; dépose la note dans la boîte de réception (00_Inbox), pour un rangement plus tard.
+Un contenu OCD doit toujours aller dans OCD. Une puce en pointillés avec ✨ est le conseil de l'IA.">?</button></span>
+      <div id="cerveau-univers" class="choix-puces" role="group" aria-label="Univers"></div>
+      <span class="libelle">Type de note <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Source, veille : un article, une vidéo ou une ressource à garder (dossier Veille).
+Idée : une piste à creuser (dossier Idees).
+Post LinkedIn : matière pour un futur post, à votre nom ou au nom d'Elliacare (dossier Idees-Posts-LinkedIn).">?</button></span>
+      <div id="cerveau-genre" class="choix-puces" role="group" aria-label="Type de note"></div>
+      <label class="libelle" for="cerveau-note">Ma note (facultative)</label>
+      <textarea id="cerveau-note" rows="2" placeholder="Pourquoi je garde ça, ce que je veux en faire"></textarea>
+      <div id="cerveau-chemin" class="chemin"></div>
+    </section>
+
+    <div id="champs"></div>
+
+    <section id="extraits" class="carte" hidden>
+      <div class="titre-section">
+        <h2>Extraits surlignés <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Gardez les passages qui comptent. Sélectionnez un texte dans la page, puis cliquez sur &quot;+ Sélection de la page&quot; (ou clic droit, ou Alt+Maj+H).
+Chaque extrait est enregistré comme une citation, en plus du reste. Les extraits sont conservés tant que l'onglet reste ouvert.">?</button></h2>
+        <button id="ajouter-selection" class="bouton discret" type="button">+ Sélection de la page</button>
+      </div>
+      <ul id="liste-extraits" class="liste-extraits"></ul>
+    </section>
+
+    <section id="contenu-page" class="carte" hidden>
+      <h2>Contenu enregistré <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Choisissez ce qui est recopié dans le corps de la page Notion (ou de la note) : résumé, lien, texte complet, transcription, extraits, image de couverture.
+Décochez &quot;Contenu&quot; pour ne garder qu'une fiche légère avec le lien.
+Les cases cochées par défaut se règlent par formulaire, dans les options.">?</button></h2>
+      <div id="options-contenu" class="cases"></div>
+      <div class="ligne">
+        <button id="capture-visible" class="bouton discret" type="button">📷 Capture de l'écran</button>
+        <button id="capture-zone" class="bouton discret" type="button">✂️ Capture d'une zone</button>
+        <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Ajoute une image de ce que vous voyez à la page Notion.
+Capture de l'écran : la partie visible de l'onglet.
+Capture d'une zone : tracez un rectangle dans la page avec la souris (Échap pour annuler).
+Les captures ne partent que vers Notion, pas vers le Second Cerveau.">?</button>
+      </div>
+      <div id="apercu-capture" class="apercu-capture" hidden>
+        <img id="image-capture" alt="Capture d'écran">
+        <button id="retirer-capture" class="bouton-icone" type="button" title="Retirer la capture" aria-label="Retirer la capture">×</button>
+      </div>
+      <div id="choix-couverture" hidden>
+        <span class="libelle">Image de couverture</span>
+        <div id="images" class="images"></div>
+      </div>
+    </section>
+
+    <section id="resultats" class="carte resultats" hidden></section>
+  </main>
+
+  <footer class="pied">
+    <button id="enregistrer" class="bouton principal large" type="button" disabled>Enregistrer dans Notion</button>
+    <button id="envoi-cerveau" class="bouton" type="button" hidden title="Envoyer aussi cette capture au Second Cerveau, en un clic, avec l'univers et le type par défaut (ou ceux conseillés par l'IA).">🧠</button>
+  </footer>
+
+  <script src="lib/dom.js"></script>
+  <script src="lib/modele.js"></script>
+  <script src="lib/stockage.js"></script>
+  <script src="lib/notion.js"></script>
+  <script src="lib/ia.js"></script>
+  <script src="lib/cerveau.js"></script>
+  <script src="lib/extraction.js"></script>
+  <script src="panneau.js"></script>
+</body>
+</html>

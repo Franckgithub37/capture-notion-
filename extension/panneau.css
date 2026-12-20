@@ -1,0 +1,136 @@
+/* Panneau latéral. */
+
+body { display: flex; flex-direction: column; height: 100vh; }
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--bord);
+}
+.choix-formulaire { flex: 1; font-weight: 600; }
+
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#champs { display: flex; flex-direction: column; gap: 10px; }
+#champs:empty { display: none; }
+
+.barre-mode { display: flex; align-items: center; gap: 6px; padding: 8px 10px 0; }
+.barre-mode .bascule { flex: 1; }
+h2 { display: flex; align-items: center; }
+
+.pied {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface);
+  border-top: 1px solid var(--bord);
+}
+
+/* Source */
+.source-haut { display: flex; gap: 10px; align-items: flex-start; }
+.vignette { width: 72px; height: 54px; object-fit: cover; border-radius: 7px; border: 1px solid var(--bord); flex: none; }
+.source-textes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.etiquette {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--accent-doux);
+  color: var(--accent-fort);
+  font-size: 11px;
+  font-weight: 650;
+}
+textarea.titre { font-weight: 650; font-size: 14px; border-color: transparent; padding: 2px 4px; margin-left: -4px; resize: none; }
+textarea.titre:hover { border-color: var(--bord); }
+details > summary { cursor: pointer; font-size: 12px; color: var(--discret); }
+.apercu-texte {
+  margin-top: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--discret);
+}
+
+/* Destinations à cocher */
+.destinations { display: flex; flex-wrap: wrap; gap: 6px; }
+.destination {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--bord);
+  border-radius: 99px;
+  cursor: pointer;
+  font-weight: 550;
+  user-select: none;
+}
+.destination.cochee { background: var(--accent-doux); border-color: var(--accent); }
+.destination.conseillee:not(.cochee) { border-style: dashed; border-color: var(--ia); }
+
+/* Champs d'une destination */
+.destination-champs > summary { font-size: 13px; color: var(--texte); display: flex; align-items: center; gap: 6px; }
+.champs { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; }
+.champ { display: flex; flex-direction: column; gap: 3px; }
+.champ.en-ligne { flex-direction: row; align-items: center; justify-content: space-between; }
+.attente { font-weight: 400; font-style: italic; color: var(--ia); }
+
+.multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--bord);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.multi input { flex: 1; min-width: 90px; border: 0; padding: 2px 4px; background: transparent; }
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px 1px 8px;
+  border-radius: 99px;
+  background: var(--accent-doux);
+  font-size: 12px;
+}
+.pastille.nouvelle { background: var(--ia-doux); color: var(--ia); }
+.pastille button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 3px; }
+
+/* Extraits */
+.liste-extraits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.extrait {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-left: 3px solid #e5b93c;
+  background: var(--ia-doux);
+  border-radius: 0 7px 7px 0;
+  font-size: 12.5px;
+}
+.extrait span { flex: 1; overflow-wrap: anywhere; }
+
+/* Contenu de la page */
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.case { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.apercu-capture { position: relative; }
+.apercu-capture img { display: block; max-width: 100%; max-height: 160px; border: 1px solid var(--bord); border-radius: 7px; }
+.apercu-capture .bouton-icone { position: absolute; top: 4px; right: 4px; background: var(--surface); }
+.images { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.image { padding: 0; border: 2px solid transparent; border-radius: 7px; background: none; cursor: pointer; overflow: hidden; }
+.image.choisie { border-color: var(--accent); }
+.image img { display: block; width: 66px; height: 48px; object-fit: cover; }
+
+.resultats h2 { color: var(--succes); }
+
+.pied #envoi-cerveau { font-size: 18px; padding: 6px 12px; }

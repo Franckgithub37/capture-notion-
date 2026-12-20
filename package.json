@@ -1,0 +1,12 @@
+{
+  "name": "capture-notion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extension Chrome : range pages web, posts LinkedIn et vidéos YouTube dans Notion ou dans un coffre de notes, avec formulaires par site et remplissage par IA.",
+  "scripts": {
+    "test": "node tests/tests-unitaires.js && node tests/test-extension.js",
+    "test:unitaires": "node tests/tests-unitaires.js",
+    "zip": "node scripts/empaqueter.js"
+  },
+  "license": "UNLICENSED"
+}
