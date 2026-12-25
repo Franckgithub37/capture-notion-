@@ -442,6 +442,38 @@
   // Initialisation
   // ---------------------------------------------------------------------------
 
+  /** Réglages du service IA choisi (créés au premier usage). */
+  function compteIA() {
+    const id = config.iaFournisseur;
+    if (!config.iaComptes[id]) config.iaComptes[id] = { cle: '', modele: '', adresse: '' };
+    return config.iaComptes[id];
+  }
+
+  /** À l'import d'un fichier, les clés restent celles de ce navigateur. */
+  function avecCles(importes) {
+    const comptes = Object.assign({}, importes);
+    for (const [id, compte] of Object.entries(config.iaComptes)) {
+      // Une adresse importée différente ne doit pas recevoir la clé existante.
+      const adresse = comptes[id] ? comptes[id].adresse || '' : compte.adresse;
+      comptes[id] = Object.assign({}, compte, comptes[id], { cle: adresse === compte.adresse ? compte.cle : '' });
+    }
+    return comptes;
+  }
+
+  function rendreIA() {
+    const f = IA.FOURNISSEURS[config.iaFournisseur];
+    const compte = config.iaComptes[config.iaFournisseur] || {};
+    $('ia-bloc-adresse').hidden = config.iaFournisseur !== 'autre';
+    $('ia-adresse').value = compte.adresse || '';
+    $('ia-cle').value = compte.cle || '';
+    $('ia-cle').placeholder = f.cleRequise ? 'Collez la clé ' + f.nom : 'Facultative';
+    $('ia-lien-cle').hidden = !f.cles;
+    $('ia-lien-cle').href = f.cles || '#';
+    $('ia-modele').value = compte.modele || '';
+    $('ia-modele').placeholder = f.modele || 'Nom du modèle';
+    vider($('ia-modeles')).append(...f.modeles.map((m) => h('option', { value: m })));
+  }
+
   function brancher() {
     const lier = (id, propriete, lire) => {
       $(id).addEventListener('input', (e) => {
@@ -450,8 +482,18 @@
       });
     };
     lier('notion-jeton', 'notionJeton', (el) => el.value.trim());
-    lier('cle-api', 'cleApi', (el) => el.value.trim());
-    lier('modele', 'modele');
+    $('ia-fournisseur').addEventListener('change', (e) => {
+      config.iaFournisseur = e.target.value;
+      etat('etat-ia', '');
+      rendreIA();
+      planifier();
+    });
+    for (const [id, propriete] of [['ia-cle', 'cle'], ['ia-modele', 'modele'], ['ia-adresse', 'adresse']]) {
+      $(id).addEventListener('input', (e) => {
+        compteIA()[propriete] = e.target.value.trim();
+        planifier();
+      });
+    }
     lier('contexte-ia', 'contexteIA');
     lier('envoyer-images', 'envoyerImages', (el) => el.checked);
     lier('cerveau-url', 'cerveauUrl', (el) => el.value.trim());
@@ -482,11 +524,12 @@
     });
 
     $('tester-ia').addEventListener('click', async () => {
-      if (!config.cleApi) return etat('etat-ia', 'Collez la clé API.', 'echec');
+      const absent = IA.manque(config);
+      if (absent) return etat('etat-ia', absent, 'echec');
       etat('etat-ia', 'Test en cours…');
       try {
-        await IA.testerCle({ cleApi: config.cleApi, modele: config.modele, iaUrl: config.iaUrl });
-        etat('etat-ia', 'Clé valide, le modèle répond.', 'succes');
+        await IA.testerCle(config);
+        etat('etat-ia', 'Connecté : le modèle répond.', 'succes');
       } catch (e) {
         etat('etat-ia', messageDe(e), 'echec');
       }
@@ -526,7 +569,7 @@
         const importe = JSON.parse(await fichier.text());
         if (!importe || typeof importe !== 'object' || !Array.isArray(importe.destinations)) throw new Error('fichier non reconnu');
         // Les secrets ne voyagent pas dans l'export : on garde ceux du navigateur.
-        config = Object.assign(M.normaliserConfig(Object.assign({}, importe, { notionJeton: config.notionJeton, cleApi: config.cleApi, cerveauJeton: config.cerveauJeton })),
+        config = Object.assign(M.normaliserConfig(Object.assign({}, importe, { notionJeton: config.notionJeton, cerveauJeton: config.cerveauJeton, iaComptes: avecCles(importe.iaComptes) })),
           { notionUrl: config.notionUrl, iaUrl: config.iaUrl });
         await sauver();
         toutRendre();
@@ -549,16 +592,14 @@
 
   function toutRendre() {
     $('notion-jeton').value = config.notionJeton;
-    $('cle-api').value = config.cleApi;
+    vider($('ia-fournisseur')).append(...Object.entries(IA.FOURNISSEURS).map(([v, f]) => h('option', { value: v, text: f.libelle, selected: v === config.iaFournisseur })));
+    rendreIA();
     $('contexte-ia').value = config.contexteIA;
     $('envoyer-images').checked = config.envoyerImages;
     $('cerveau-url').value = config.cerveauUrl;
     $('cerveau-jeton').value = config.cerveauJeton;
     vider($('cerveau-univers')).append(...Object.entries(C.UNIVERS).map(([v, u]) => h('option', { value: v, text: u.icone + ' ' + u.libelle, selected: v === config.cerveauUnivers })));
     vider($('cerveau-genre')).append(...Object.entries(C.GENRES).map(([v, g]) => h('option', { value: v, text: g.icone + ' ' + g.libelle, selected: v === config.cerveauGenre })));
-    const modeles = M.MODELES_IA.slice();
-    if (!modeles.some((m) => m.id === config.modele)) modeles.push({ id: config.modele, libelle: config.modele });
-    vider($('modele')).append(...modeles.map((m) => h('option', { value: m.id, text: m.libelle, selected: m.id === config.modele })));
     rendreDestinations();
     rendreFormulaires();
     rendreHistorique();

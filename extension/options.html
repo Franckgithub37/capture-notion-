@@ -12,7 +12,7 @@
     <img src="icons/icon48.png" alt="" width="32" height="32">
     <div>
       <h1>Capture Notion</h1>
-      <p class="aide">Vos réglages restent dans ce navigateur. Les seuls échanges réseau vont vers Notion et, si l'IA est activée, vers l'API Claude d'Anthropic.</p>
+      <p class="aide">Vos réglages restent dans ce navigateur. Les seuls échanges réseau vont vers Notion et, si l'IA est activée, vers le service IA que vous avez choisi.</p>
     </div>
     <span id="etat-sauvegarde" class="aide" role="status"></span>
   </header>
@@ -37,16 +37,25 @@ Décochée : Notion affiche l'image depuis son adresse d'origine. C'est plus rap
 
     <section class="carte">
       <h2>2. Intelligence artificielle</h2>
-      <p class="aide">L'IA résume le contenu, propose les destinations à cocher et remplit les champs (tags, catégorie, angle...). Créez une clé sur <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Sans clé, l'extension fonctionne, sans les automatismes.</p>
-      <label class="libelle" for="cle-api">Clé API Anthropic</label>
+      <p class="aide">L'IA résume le contenu, propose les destinations à cocher et remplit les champs (tags, catégorie, angle...). Choisissez le service que vous voulez. Sans IA, l'extension fonctionne, sans les automatismes.</p>
+      <label class="libelle" for="ia-fournisseur">Service IA <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Qui lit la page pour vous. DeepSeek coûte moins d'un centime par capture. Ollama Cloud se paie aussi à l'usage, l'abonnement n'est pas obligatoire. Ollama sur votre ordinateur est gratuit et rien ne sort de la machine, mais il faut un ordinateur assez puissant.
+Attention : avec un service en ligne, le texte de la page capturée est envoyé à ce service. Pour un contenu confidentiel ou des données de santé, préférez Ollama local ou n'utilisez pas l'IA.
+Chaque service garde sa propre clé : vous pouvez changer sans rien ressaisir.">?</button></label>
+      <select id="ia-fournisseur"></select>
+      <div id="ia-bloc-adresse">
+        <label class="libelle" for="ia-adresse">Adresse du service</label>
+        <input id="ia-adresse" type="url" autocomplete="off" spellcheck="false" placeholder="https://.../v1">
+      </div>
+      <label class="libelle" for="ia-cle">Clé API <a id="ia-lien-cle" href="#" target="_blank" rel="noopener">créer une clé</a></label>
       <div class="ligne">
-        <input id="cle-api" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+        <input id="ia-cle" type="password" autocomplete="off" spellcheck="false">
         <button id="tester-ia" class="bouton" type="button">Tester</button>
       </div>
       <p id="etat-ia" class="aide" role="status"></p>
-      <label class="libelle" for="modele">Modèle <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Le modèle Claude qui lit la page. Opus 5.5 est le plus fin pour classer et résumer. Sonnet 5.5 répond plus vite. Haiku 5.5 est le plus rapide et le moins cher, suffisant pour des posts courts.
-Chaque capture avec IA consomme des crédits de votre compte Anthropic : quelques centimes au plus, davantage pour une longue transcription.">?</button></label>
-      <select id="modele"></select>
+      <label class="libelle" for="ia-modele">Modèle <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Le nom exact du modèle chez le service choisi. Des suggestions apparaissent dans la liste, mais vous pouvez saisir n'importe quel nom : les catalogues changent souvent. Un modèle « flash » ou « small » suffit pour classer et résumer.
+Avec Ollama local, le modèle doit d'abord être téléchargé (commande ollama pull), et sa fenêtre de contexte augmentée pour lire de longues transcriptions.">?</button></label>
+      <input id="ia-modele" type="text" list="ia-modeles" autocomplete="off" spellcheck="false">
+      <datalist id="ia-modeles"></datalist>
       <label class="libelle" for="contexte-ia">Votre contexte, donné à l'IA à chaque capture <button class="aide-bouton" type="button" aria-label="Explication" aria-expanded="false" data-aide="Quelques lignes sur votre métier et ce que vous cherchez à repérer. L'IA s'en sert pour juger ce qui vous intéresse : choix des cases à cocher, tags, angle du résumé.
 Plus ce texte est précis, plus le classement automatique tombe juste.">?</button></label>
       <textarea id="contexte-ia" rows="4" placeholder="Exemple : je dirige un organisme de formation à l'IA pour les soignants. Je repère des idées de posts LinkedIn et des sources pour mes formations. Classe en priorité ce qui touche aux cas d'usage concrets."></textarea>

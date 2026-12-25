@@ -5,9 +5,9 @@ Extension Chrome (Manifest V3) qui range une page web, un post LinkedIn ou une v
 - dans vos **bases Notion**, une page par destination cochée, avec les champs remplis ;
 - ou dans votre **Second Cerveau** (coffre de notes Markdown), au bon dossier.
 
-Une bascule en haut du panneau passe de l'un à l'autre. L'IA (Claude) résume le contenu, conseille où ranger et remplit les champs. Chaque fonction avancée a un bouton **?** qui l'explique au clic.
+Une bascule en haut du panneau passe de l'un à l'autre. L'IA (au choix : DeepSeek, Ollama, Mistral, Qwen, OpenRouter ou tout service compatible OpenAI) résume le contenu, conseille où ranger et remplit les champs. Chaque fonction avancée a un bouton **?** qui l'explique au clic.
 
-Aucun serveur intermédiaire : l'extension parle directement à l'API Notion, à l'API Anthropic et à votre connecteur Second Cerveau. Les réglages et les jetons restent dans le navigateur.
+Aucun serveur intermédiaire : l'extension parle directement à l'API Notion, au service IA choisi et à votre connecteur Second Cerveau. Les réglages et les jetons restent dans le navigateur.
 
 ## Installation
 
@@ -25,7 +25,16 @@ Aucun serveur intermédiaire : l'extension parle directement à l'API Notion, à
 
 ### 2. IA
 
-Collez une clé API Anthropic ([console.anthropic.com](https://console.anthropic.com/settings/keys)), choisissez le modèle et décrivez votre contexte en quelques lignes. Sans clé, tout fonctionne sauf les automatismes.
+Choisissez le service, collez sa clé, **Tester**, puis décrivez votre contexte en quelques lignes. Sans IA, tout fonctionne sauf les automatismes.
+
+| Service | Modèle proposé | Coût |
+|---|---|---|
+| DeepSeek (par défaut) | `deepseek-flash` | à l'usage, moins d'un centime par capture |
+| Ollama Cloud | `deepseek-v4.1-flash` | à l'usage, sans abonnement obligatoire |
+| Ollama sur votre ordinateur | à télécharger (`ollama pull`) | gratuit, rien ne sort de la machine |
+| Mistral, Qwen, OpenRouter, autre | au choix | selon le service |
+
+Chaque service garde sa propre clé. Avec un service en ligne, le texte de la page lui est envoyé : n'y passez pas de contenu confidentiel ni de données de santé.
 
 ### 3. Second Cerveau (facultatif)
 
@@ -64,7 +73,7 @@ npm test
 ```
 
 - `tests/tests-unitaires.js` : modèle, blocs et propriétés Notion, IA, note du Second Cerveau.
-- `tests/test-extension.js` : l'extension chargée dans Chromium (Playwright), avec de faux serveurs Notion, Claude et Second Cerveau et des pages LinkedIn, YouTube et web simulées.
+- `tests/test-extension.js` : l'extension chargée dans Chromium (Playwright), avec de faux serveurs Notion, IA et Second Cerveau et des pages LinkedIn, YouTube et web simulées.
 
 `npm run zip` produit `dist/capture-notion.zip`.
 

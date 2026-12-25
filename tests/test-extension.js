@@ -1,4 +1,4 @@
-// Test de bout en bout : charge l'extension dans Chromium (Playwright) avec de faux serveurs Notion, Claude et
+// Test de bout en bout : charge l'extension dans Chromium (Playwright) avec de faux serveurs Notion, service IA et
 // Second Cerveau, et des pages LinkedIn, YouTube et web simulées. Aucun appel réel, aucun secret.
 // Usage : node tests/test-extension.js
 //
@@ -104,15 +104,20 @@ async function fauxNotion(req, res, corps) {
   return json(res, 404, { object: 'error', code: 'object_not_found', message: chemin });
 }
 
-const ia = { requetes: [], reponse: null };
-async function fauxClaude(req, res, corps) {
+const ia = { requetes: [], reponse: null, refuserFormat: 0 };
+async function fauxIA(req, res, corps) {
   const donnees = JSON.parse(corps.toString('utf8'));
   ia.requetes.push({ donnees, entetes: req.headers });
-  if (req.headers['x-api-key'] !== 'sk-ant-test') return json(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+  if (req.headers.authorization !== 'Bearer sk-test') return json(res, 401, { error: { message: 'invalid api key' } });
+  // Simule un modèle qui refuse le mode JSON : l'extension doit recommencer sans.
+  if (ia.refuserFormat && donnees.response_format) {
+    ia.refuserFormat -= 1;
+    return json(res, 400, { error: { message: 'response_format is not supported' } });
+  }
   const objet = typeof ia.reponse === 'function' ? ia.reponse(donnees) : ia.reponse;
   return json(res, 200, {
-    id: 'msg_test', type: 'message', role: 'assistant', model: donnees.model, stop_reason: 'end_turn',
-    content: [{ type: 'text', text: JSON.stringify(objet || { resume: 'ok', points_cles: [], destinations: [], cerveau: { univers: 'inbox', genre: 'veille' }, champs: [] }) }]
+    id: 'chat_test', object: 'chat.completion', model: donnees.model,
+    choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(objet || { resume: 'ok', points_cles: [], destinations: [], cerveau: { univers: 'inbox', genre: 'veille' }, champs: [] }) } }]
   });
 }
 
@@ -201,7 +206,7 @@ async function principal() {
     '-keyout', join(profil, 'cle.pem'), '-out', join(profil, 'cert.pem')], { stdio: 'ignore' });
   const tls = { key: readFileSync(join(profil, 'cle.pem')), cert: readFileSync(join(profil, 'cert.pem')) };
   const serveurs = {
-    notion: await demarrer(fauxNotion), claude: await demarrer(fauxClaude), cerveau: await demarrer(fauxCerveau), site: await demarrer(fauxSite, tls)
+    notion: await demarrer(fauxNotion), ia: await demarrer(fauxIA), cerveau: await demarrer(fauxCerveau), site: await demarrer(fauxSite, tls)
   };
   const port = (s) => s.address().port;
   const copie = join(profil, 'extension');
@@ -230,7 +235,7 @@ async function principal() {
 
   await sw.evaluate(async (avance) => {
     await chrome.storage.local.set({ avance });
-  }, { notionUrl: 'http://127.0.0.1:' + port(serveurs.notion), iaUrl: 'http://127.0.0.1:' + port(serveurs.claude) + '/v1/messages' });
+  }, { notionUrl: 'http://127.0.0.1:' + port(serveurs.notion), iaUrl: 'http://127.0.0.1:' + port(serveurs.ia) + '/v1/chat/completions' });
 
   const lireConfig = () => sw.evaluate(async () => (await chrome.storage.local.get('config')).config);
   const ecrireConfig = (config) => sw.evaluate(async (c) => chrome.storage.local.set({ config: c }), config);
@@ -259,9 +264,9 @@ async function principal() {
     await options.fill('#notion-jeton', 'ntn_test');
     await options.click('#tester-notion');
     await options.waitForFunction(() => /Connecté : Capture \(espace Espace test\)/.test(document.getElementById('etat-notion').textContent));
-    await options.fill('#cle-api', 'sk-ant-test');
+    await options.fill('#ia-cle', 'sk-test');
     await options.click('#tester-ia');
-    await options.waitForFunction(() => /Clé valide/.test(document.getElementById('etat-ia').textContent));
+    await options.waitForFunction(() => /Connecté : le modèle répond/.test(document.getElementById('etat-ia').textContent));
     await options.fill('#contexte-ia', 'Organisme de formation IA pour soignants.');
     await options.click('#chercher-bases');
     await options.waitForSelector('#bases li');
@@ -332,10 +337,10 @@ async function principal() {
 
     await attendreIA(panneau);
     const requete = ia.requetes[ia.requetes.length - 1];
-    assert.equal(requete.donnees.model, 'claude-opus-5-5');
-    assert.equal(requete.entetes['anthropic-dangerous-direct-browser-access'], 'true');
-    assert.ok(requete.donnees.messages[0].content.includes('Organisme de formation IA pour soignants.'));
-    assert.ok(requete.donnees.messages[0].content.includes('Angle de post en une phrase'));
+    assert.equal(requete.donnees.model, 'deepseek-flash');
+    assert.ok(!requete.entetes.origin, 'origine de l\'extension retirée des appels à l\'IA');
+    assert.ok(requete.donnees.messages[1].content.includes('Organisme de formation IA pour soignants.'));
+    assert.ok(requete.donnees.messages[1].content.includes('Angle de post en une phrase'));
 
     assert.equal(await panneau.locator('#destinations input:checked').count(), 2, 'l\'IA a coché les deux destinations');
     assert.ok(!(await panneau.locator('#resume').inputValue()).includes(TIRET_LONG));
@@ -370,6 +375,7 @@ async function principal() {
   });
 
   etape('YouTube : détails du lecteur, transcription, une seule destination', async () => {
+    ia.refuserFormat = 1;
     ia.reponse = () => ({
       resume: 'Trois usages de l\'IA au bloc.', points_cles: ['Planification'], destinations: [ids.sources],
       cerveau: { univers: 'elliacare', genre: 'veille' },
@@ -385,7 +391,8 @@ async function principal() {
     assert.equal(etat.t.segments.length, 2);
     assert.equal(await panneau.locator('#formulaire').inputValue(), 'form_youtube');
     await attendreIA(panneau);
-    assert.ok(ia.requetes[ia.requetes.length - 1].donnees.messages[0].content.includes('Premier usage : la planification.'), 'la transcription est donnée à l\'IA');
+    assert.ok(ia.requetes[ia.requetes.length - 1].donnees.messages[1].content.includes('Premier usage : la planification.'), 'la transcription est donnée à l\'IA');
+    assert.equal(ia.requetes[ia.requetes.length - 1].donnees.response_format, undefined, 'second essai sans le mode JSON');
     assert.equal(await panneau.locator('#destinations input:checked').count(), 1);
     await panneau.screenshot({ path: join(dossierCaptures, 'panneau-youtube.png'), fullPage: true });
     await panneau.click('#enregistrer');
