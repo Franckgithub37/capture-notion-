@@ -181,8 +181,8 @@
         title: (destination.description || 'Base Notion : ' + destination.nomBase) + (conseillee ? ' (conseillée par l\'IA)' : '')
       }, case_, h('span', { class: 'icone', text: destination.icone }), h('span', { text: destination.libelle }), conseillee ? h('span', { class: 'marque-ia', text: '✨' }) : null));
     }
-    $('remplir').disabled = etat.iaEnCours || !etat.config.cleApi;
-    $('remplir').title = etat.config.cleApi ? '' : 'Ajoutez une clé API Anthropic dans les options pour activer l\'IA.';
+    $('remplir').disabled = etat.iaEnCours || !!IA.manque(etat.config);
+    $('remplir').title = IA.manque(etat.config);
   }
 
   // ---------------------------------------------------------------------------
@@ -452,8 +452,8 @@
     const reel = C.universEffectif(etat.cerveau.univers, etat.cerveau.genre);
     $('cerveau-chemin').textContent = 'Note : ' + C.cheminNote({ univers: etat.cerveau.univers, genre: etat.cerveau.genre, titre: $('titre').value })
       + (impose && reel !== etat.cerveau.univers ? ' (ce type se range toujours dans ' + C.UNIVERS[impose].libelle + ')' : '');
-    $('remplir-cerveau').disabled = etat.iaEnCours || !etat.config.cleApi;
-    $('remplir-cerveau').title = etat.config.cleApi ? '' : 'Ajoutez une clé API Anthropic dans les options pour activer l\'IA.';
+    $('remplir-cerveau').disabled = etat.iaEnCours || !!IA.manque(etat.config);
+    $('remplir-cerveau').title = IA.manque(etat.config);
   }
 
   function majBouton() {
@@ -608,7 +608,7 @@
     recalculerValeurs();
     toutRendre();
     verifierDoublons();
-    if (etat.formulaire && etat.formulaire.iaAuto && etat.config.cleApi && (destinationsDuFormulaire().length || etat.mode === 'cerveau')) remplirIA();
+    if (etat.formulaire && etat.formulaire.iaAuto && !IA.manque(etat.config) && (destinationsDuFormulaire().length || etat.mode === 'cerveau')) remplirIA();
   }
 
   // ---------------------------------------------------------------------------
@@ -681,9 +681,8 @@
         donnees,
         destinations: destinationsDuFormulaire(),
         contexte: etat.config.contexteIA,
-        transcription: etat.transcription,
-        modele: etat.config.modele
-      }, { cleApi: etat.config.cleApi, iaUrl: etat.config.iaUrl });
+        transcription: etat.transcription
+      }, etat.config);
       if (tour !== etat.tour) return;
       etat.ia = resultat;
       if (!etat.touches.has('resume')) $('resume').value = resultat.resume;
@@ -903,7 +902,7 @@
     etat.mode = mode;
     await chrome.storage.local.set({ mode });
     toutRendre();
-    if (mode === 'cerveau' && !etat.ia && !etat.iaEnCours && etat.donnees && etat.formulaire && etat.formulaire.iaAuto && etat.config.cleApi) remplirIA();
+    if (mode === 'cerveau' && !etat.ia && !etat.iaEnCours && etat.donnees && etat.formulaire && etat.formulaire.iaAuto && !IA.manque(etat.config)) remplirIA();
   }
 
   // ---------------------------------------------------------------------------

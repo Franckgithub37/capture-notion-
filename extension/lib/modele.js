@@ -73,12 +73,8 @@
     commentaires: 'Nombre de commentaires (LinkedIn)'
   };
 
-  const MODELES_IA = [
-    { id: 'claude-opus-5-5', libelle: 'Claude Opus 5.5 (le plus fin, recommandé)' },
-    { id: 'claude-sonnet-5-5', libelle: 'Claude Sonnet 5.5 (plus rapide)' },
-    { id: 'claude-haiku-5-5', libelle: 'Claude Haiku 5.5 (le plus rapide, le moins cher)' }
-  ];
-  const MODELE_PAR_DEFAUT = 'claude-opus-5-5';
+  // Services IA proposés (leur adresse et leurs modèles sont décrits dans ia.js).
+  const IDS_FOURNISSEURS = ['deepseek', 'ollama', 'ollama_local', 'mistral', 'qwen', 'openrouter', 'autre'];
 
   const CONTENU_PAR_DEFAUT = {
     lien: true,          // signet vers la page d'origine
@@ -417,8 +413,8 @@
     return {
       version: VERSION_CONFIG,
       notionJeton: '',
-      cleApi: '',
-      modele: MODELE_PAR_DEFAUT,
+      iaFournisseur: 'deepseek',
+      iaComptes: {},   // par fournisseur : { cle, modele, adresse }
       contexteIA: '',
       envoyerImages: true,
       cerveauUrl: '',
@@ -430,6 +426,16 @@
     };
   }
 
+  function comptesIA(brut) {
+    const comptes = {};
+    for (const id of IDS_FOURNISSEURS) {
+      const c = brut && brut[id];
+      if (!c) continue;
+      comptes[id] = { cle: texte(c.cle).trim(), modele: texte(c.modele).trim(), adresse: texte(c.adresse).trim() };
+    }
+    return comptes;
+  }
+
   /** Remet d'aplomb une configuration lue du stockage ou importée d'un fichier. */
   function normaliserConfig(brut) {
     const defaut = configParDefaut();
@@ -437,8 +443,8 @@
     const config = {
       version: VERSION_CONFIG,
       notionJeton: texte(b.notionJeton).trim(),
-      cleApi: texte(b.cleApi).trim(),
-      modele: texte(b.modele).trim() || MODELE_PAR_DEFAUT,
+      iaFournisseur: IDS_FOURNISSEURS.includes(b.iaFournisseur) ? b.iaFournisseur : 'deepseek',
+      iaComptes: comptesIA(b.iaComptes),
       contexteIA: texte(b.contexteIA),
       envoyerImages: b.envoyerImages !== false,
       cerveauUrl: texte(b.cerveauUrl).trim(),
@@ -519,14 +525,14 @@
   function configExportable(config) {
     const copie = JSON.parse(JSON.stringify(normaliserConfig(config)));
     delete copie.notionJeton;
-    delete copie.cleApi;
+    for (const compte of Object.values(copie.iaComptes)) delete compte.cle;
     delete copie.cerveauJeton;
     return copie;
   }
 
   racine.CaptureModele = {
     VERSION_CONFIG, TYPES_GERES, SOURCES_PAR_TYPE, LIBELLES_SOURCES, LIBELLES_TYPES, VARIABLES,
-    MODELES_IA, MODELE_PAR_DEFAUT, CONTENU_PAR_DEFAUT, LIBELLES_SOUS_TYPES,
+    IDS_FOURNISSEURS, CONTENU_PAR_DEFAUT, LIBELLES_SOUS_TYPES,
     identifiant, hote, typeDePage, motifCorrespond, choisirFormulaire, formulairesParDefaut,
     devinerSource, champsDepuisSchema, nouvelleDestination, titreNotion, iconeNotion,
     nettoyerTitre, dateIso, aujourdhui, variablesDepuis, rendreGabarit, gabaritUtiliseIA,

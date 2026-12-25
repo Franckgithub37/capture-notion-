@@ -74,7 +74,8 @@ test('configuration : normalisation et export sans secrets', () => {
   const d = M.nouvelleDestination(base);
   M.ajouterDestination(config, d);
   config.notionJeton = 'ntn_secret';
-  config.cleApi = 'sk-ant-secret';
+  config.iaFournisseur = 'ollama';
+  config.iaComptes = { ollama: { cle: 'cle-secret', modele: 'gemma4' } };
   config.cerveauJeton = 'jeton';
   config.formulaires[0].cochees = [d.id, 'inconnue'];
   const propre = M.normaliserConfig(JSON.parse(JSON.stringify(config)));
@@ -131,24 +132,39 @@ test('blocs de la page Notion', () => {
   assert.deepEqual(leger.map((b) => b.type), ['bookmark']);
 });
 
+test('IA : fournisseur choisi, une clé par service', () => {
+  const config = M.normaliserConfig({ iaFournisseur: 'deepseek', iaComptes: { deepseek: { cle: 'k1' }, ollama: { cle: 'k2' } } });
+  const r = IA.reglages(config);
+  assert.equal(r.adresse, 'https://api.deepseek.com/chat/completions');
+  assert.deepEqual([r.cle, r.modele], ['k1', 'deepseek-flash']);
+  assert.equal(IA.manque(config), '');
+  assert.equal(IA.reglages(Object.assign({}, config, { iaFournisseur: 'ollama' })).cle, 'k2');
+  assert.match(IA.manque(Object.assign({}, config, { iaFournisseur: 'mistral' })), /clé API Mistral/);
+  assert.equal(IA.manque({ iaFournisseur: 'ollama_local', iaComptes: { ollama_local: { modele: 'gemma4' } } }), '', 'local : sans clé, http accepté');
+  assert.match(IA.manque({ iaFournisseur: 'autre', iaComptes: { autre: { adresse: 'http://exemple.fr/v1', modele: 'm' } } }), /https/);
+  assert.equal(M.normaliserConfig({ iaFournisseur: 'inconnu' }).iaFournisseur, 'deepseek');
+  assert.deepEqual([...M.IDS_FOURNISSEURS].sort(), Object.keys(IA.FOURNISSEURS).sort());
+});
+
 test('IA : corps de requête et lecture de la réponse', () => {
   const d = M.nouvelleDestination(base);
-  const { corps } = IA.construireCorps({ donnees: { titre: 'T', texte: 'Contenu', type: 'web' }, destinations: [d], contexte: 'Formateur', modele: 'claude-opus-5-5' });
-  assert.equal(corps.model, 'claude-opus-5-5');
-  assert.equal(corps.output_config.format.type, 'json_schema');
-  assert.equal(corps.output_config.effort, 'low');
-  assert.ok(corps.messages[0].content.includes(d.id + '::Tags'));
-  assert.ok(!('temperature' in corps));
-  const haiku = IA.construireCorps({ donnees: {}, destinations: [d], modele: 'claude-haiku-5-5' }).corps;
-  assert.deepEqual(haiku.thinking, { type: 'disabled' });
-  const lu = IA.lireReponse('Voici : ' + JSON.stringify({
-    resume: 'Un résumé ' + TIRET_LONG + ' net.', points_cles: ['a'], destinations: [d.id, 'intrus'],
-    cerveau: { univers: 'elliacare', genre: 'veille' },
-    champs: [{ cle: d.id + '::Tags', valeurs: ['IA'] }, { cle: 'intrus::x', valeurs: ['y'] }]
+  const r = IA.reglages({ iaFournisseur: 'deepseek' });
+  const { corps } = IA.construireCorps({ donnees: { titre: 'T', texte: 'Contenu', type: 'web' }, destinations: [d], contexte: 'Formateur' }, r);
+  assert.equal(corps.model, 'deepseek-flash');
+  assert.deepEqual(corps.response_format, { type: 'json_object' });
+  assert.deepEqual(corps.thinking, { type: 'disabled' });
+  assert.equal(corps.messages[0].role, 'system');
+  assert.match(corps.messages[0].content, /JSON/);
+  assert.ok(corps.messages[1].content.includes(d.id + '::Tags'));
+  const lu = IA.lireReponse('<think>{brouillon}</think>Voici : ' + JSON.stringify({
+    resume: 'Un résumé ' + TIRET_LONG + ' net.', points_cles: 'a', destinations: [d.libelle, 'intrus'],
+    cerveau: { univers: 'Elliacare', genre: 'veille' },
+    champs: [{ cle: d.id + '::Tags', valeurs: 'IA' }, { cle: 'intrus::x', valeurs: ['y'] }]
   }), [d]);
   assert.ok(!lu.resume.includes(TIRET_LONG));
+  assert.deepEqual(lu.pointsCles, ['a']);
   assert.deepEqual(lu.destinations, [d.id]);
-  assert.deepEqual(Object.keys(lu.champs), [d.id + '::Tags']);
+  assert.deepEqual(lu.champs, { [d.id + '::Tags']: ['IA'] });
   assert.deepEqual(lu.cerveau, { univers: 'elliacare', genre: 'veille' });
   assert.throws(() => IA.lireReponse('pas du json', [d]), /illisible/);
 });

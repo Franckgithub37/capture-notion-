@@ -163,15 +163,16 @@
    * Certains serveurs MCP refusent les requêtes portant une origine de navigateur.
    * On retire donc l'en-tête Origin des appels de l'extension vers le coffre (et uniquement ceux-là).
    */
-  async function sansOrigine(url) {
+  async function sansOrigine(url, idRegle) {
+    const id = idRegle || ID_REGLE_ORIGINE;
     try {
       const dnr = racine.chrome && racine.chrome.declarativeNetRequest;
       if (!dnr || !dnr.updateSessionRules) return;
       const hote = new URL(url).hostname;
       await dnr.updateSessionRules({
-        removeRuleIds: [ID_REGLE_ORIGINE],
+        removeRuleIds: [id],
         addRules: [{
-          id: ID_REGLE_ORIGINE,
+          id,
           priority: 1,
           action: { type: 'modifyHeaders', requestHeaders: [{ header: 'origin', operation: 'remove' }] },
           condition: { requestDomains: [hote], initiatorDomains: [racine.chrome.runtime.id], resourceTypes: ['xmlhttprequest'] }
@@ -285,6 +286,7 @@
   }
 
   racine.CaptureCerveau = {
+    sansOrigine,
     OUTIL, UNIVERS, GENRES, ErreurCerveau,
     universEffectif, sujetCourt, dateDuJour, cheminNote, noteMarkdown, lireCorps, tester, envoyer
   };
